@@ -1,7 +1,7 @@
-name: Build Paper Reel
+Build Paper Reel
 
 on:
-  workflow_dispatch:
+  workflow_dispatcnameh:
   push:
     tags: ["v*"]
 
@@ -56,17 +56,4 @@ jobs:
             libffi-dev libssl-dev automake autopoint gettext
           python -m pip install --upgrade pip
           python -m pip install git+https://github.com/kivy/buildozer legacy-cgi setuptools cython==0.29.34
-
-      - name: Set Android API and NDK
-        run: |
-          sed -i 's/^android.api = .*/android.api = 36/' buildozer.spec
-          grep -q '^android.ndk' buildozer.spec || sed -i '/^android.api = 36/a android.ndk = 29' buildozer.spec
-          grep -q '^p4a.branch' buildozer.spec || echo 'p4a.branch = develop' >> buildozer.spec
-
-      - name: Build the .apk
-        run: buildozer -v android debug
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PaperReel-android
-          path: bin/*.apk
+          
