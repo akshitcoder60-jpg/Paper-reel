@@ -1,0 +1,43 @@
+name: Build Paper Reel
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "kivy==2.3.1" av numpy pillow requests pypdf pyinstaller
+      - run: python build_exe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperReel-windows
+          path: dist/PaperReel.exe
+
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libtinfo6 cmake libffi-dev libssl-dev automake
+          pip install buildozer cython==0.29.34 setuptools
+          sed -i 's/^android.api = 36/&\nandroid.ndk = 29/' buildozer.spec
+      - run: buildozer -v android debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperReel-android
+          path: bin/*.apk
