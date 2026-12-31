@@ -1,0 +1,72 @@
+name: Build Paper Reel
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python packages
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "kivy==2.3.1" av numpy pillow requests pypdf pyinstaller
+          python -m pip install kivy_deps.sdl2 kivy_deps.glew \
+            --extra-index-url https://kivy.org/downloads/simple/
+
+      - name: Build the .exe
+        shell: bash
+        run: python build_exe.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperReel-windows
+          path: dist/PaperReel.exe
+
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip autoconf libtool pkg-config \
+            zlib1g-dev libncurses-dev libncursesw5-dev libtinfo6 cmake \
+            libffi-dev libssl-dev automake autopoint gettext
+          python -m pip install --upgrade pip
+          python -m pip install buildozer "cython==0.29.36" setuptools
+
+      - name: Set Android API and NDK
+        run: |
+          sed -i 's/^android.api = .*/android.api = 34/' buildozer.spec
+          grep -q '^android.ndk' buildozer.spec || sed -i '/^android.api = 34/a android.ndk = 25b' buildozer.spec
+
+      - name: Build the .apk
+        run: buildozer -v android debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperReel-android
+          path: bin/*.apk
+          
